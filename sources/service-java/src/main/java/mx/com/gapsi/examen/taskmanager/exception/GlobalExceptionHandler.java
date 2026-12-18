@@ -1,5 +1,7 @@
 package mx.com.gapsi.examen.taskmanager.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -15,6 +17,8 @@ import java.util.Map;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(InvalidTaskException.class)
     public ResponseEntity<Map<String, String>> handleInvalidTask(InvalidTaskException ex) {
@@ -36,6 +40,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneric(Exception ex) {
+        // Bug corregido: antes esta excepción se tragaba sin loguearse, ocultando la causa real.
+        log.error("Error no controlado en el Service", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(errorBody("INTERNAL_ERROR", "Error interno del servicio"));
     }
