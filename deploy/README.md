@@ -35,7 +35,7 @@ empaqueta correctamente. Verificación funcional completa pendiente del desplieg
 9. Actualizar `CORS_ALLOWED_ORIGINS` del Gateway para incluir el origen real del front:
    ```bash
    gcloud run services update task-manager-gateway \
-     --update-env-vars="^@^CORS_ALLOWED_ORIGINS=http://localhost:5173,https://TU-FRONT-REAL.web.app"
+     --update-env-vars="^@^CORS_ALLOWED_ORIGINS=http://localhost:5173,https://examen-ia-gapsi-518117.web.app,https://examen-ia-gapsi-518117.firebaseapp.com"
    ```
    (usar `^@^` como separador alterno porque el valor ya contiene comas)
 10. Actualizar `/oas/openapi.yaml` (`servers:`) con la URL real del Gateway.
