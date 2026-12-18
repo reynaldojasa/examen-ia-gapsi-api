@@ -1,0 +1,11 @@
+# Node (Gateway)
+node_modules/
+sources/gateway-node/.env
+npm-debug.log*
+
+# Java (Service)
+sources/service-java/target/
+*.class
+
+# OS
+.DS_Store

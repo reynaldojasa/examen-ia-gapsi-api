@@ -1,0 +1,121 @@
+{
+  "info": {
+    "name": "Task Manager API - Examen GAPSI",
+    "description": "Colección QA: auth, CRUD de tareas y paginación contra el Gateway Node.js.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "idToken", "value": "PEGAR_AQUI_UN_ID_TOKEN_REAL_DE_GOOGLE" },
+    { "key": "taskId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Health check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "02 - GET /tasks sin token (debe dar 401)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/tasks" }
+    },
+    {
+      "name": "03 - GET /me (con token)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/me",
+        "header": [{ "key": "Authorization", "value": "Bearer {{idToken}}" }]
+      }
+    },
+    {
+      "name": "04 - POST /tasks (crear)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tasks",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{idToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"Tarea de prueba QA\", \"description\": \"Creada desde Postman\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('taskId', body.id);",
+              "pm.test('tiene createdDate/createdTime con formato esperado', () => {",
+              "  pm.expect(body.createdDate).to.match(/^\\d{2}-[a-z]{3}-\\d{2}$/);",
+              "  pm.expect(body.createdTime).to.match(/^\\d{2}:\\d{2}$/);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - POST /tasks sin título (debe dar 400)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tasks",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{idToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"description\": \"sin titulo\"}" }
+      }
+    },
+    {
+      "name": "06 - GET /tasks?limit=10 (paginado)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks?limit=10",
+        "header": [{ "key": "Authorization", "value": "Bearer {{idToken}}" }]
+      }
+    },
+    {
+      "name": "07 - PATCH /tasks/{id} (marcar completada)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{idToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"completed\": true}" }
+      }
+    },
+    {
+      "name": "08 - PATCH /tasks/{id} inexistente (debe dar 404)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tasks/id-que-no-existe",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{idToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"completed\": true}" }
+      }
+    },
+    {
+      "name": "09 - DELETE /tasks/{id}",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/tasks/{{taskId}}",
+        "header": [{ "key": "Authorization", "value": "Bearer {{idToken}}" }]
+      }
+    },
+    {
+      "name": "10 - GET /tasks con token expirado/inválido (debe dar 401)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tasks",
+        "header": [{ "key": "Authorization", "value": "Bearer token-invalido" }]
+      }
+    }
+  ]
+}

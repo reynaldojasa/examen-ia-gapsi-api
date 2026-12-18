@@ -1,0 +1,13 @@
+{
+  "name": "scripts-db",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scripts de estructura y datos semilla para Firestore (Task Manager - examen GAPSI)",
+  "type": "commonjs",
+  "scripts": {
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.1.0"
+  }
+}

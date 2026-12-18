@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Patrón de defensa en profundidad: aunque el flujo normal pasa por el
+// Gateway/Service (Admin SDK, que ignora estas rules), se definen por si
+// en el futuro el front accediera directo a Firestore con el SDK cliente.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /tasks/{taskId} {
+      allow read, update, delete: if request.auth != null
+                                   && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid;
+    }
+  }
+}

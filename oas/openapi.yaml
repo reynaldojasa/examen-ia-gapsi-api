@@ -1,0 +1,232 @@
+openapi: 3.0.3
+info:
+  title: Task Manager API
+  description: >
+    API pública (Gateway) para el Task Manager (To-Do List) del examen GAPSI.
+    Orquesta internamente un Service en Java/Spring Boot que accede a Firestore.
+  version: "1.0.0"
+servers:
+  - url: https://api.examen-ia-gapsi.example.com
+    description: Producción (Cloud Run) - placeholder, se actualiza en Fase 6
+  - url: http://localhost:3000
+    description: Desarrollo local
+
+tags:
+  - name: Auth
+  - name: Tasks
+
+security:
+  - GoogleIdToken: []
+
+paths:
+  /me:
+    get:
+      tags: [Auth]
+      summary: Perfil del usuario autenticado
+      responses:
+        "200":
+          description: Datos del usuario (extraídos del ID Token de Google)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /tasks:
+    get:
+      tags: [Tasks]
+      summary: Lista paginada de tareas del usuario autenticado
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+          description: Cantidad de tareas por página
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor de paginación (opaco, base64), omitir en la primera página
+      responses:
+        "200":
+          description: Página de tareas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Tasks]
+      summary: Crea una nueva tarea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskCreateRequest"
+      responses:
+        "201":
+          description: Tarea creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Tasks]
+      summary: Actualiza una tarea (marcar completada y/o editar título/descripción)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdateRequest"
+      responses:
+        "200":
+          description: Tarea actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Tasks]
+      summary: Elimina una tarea
+      responses:
+        "204":
+          description: Tarea eliminada
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    GoogleIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: ID Token de Google SSO, verificado por el Gateway
+
+  schemas:
+    UserProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: "sub del token de Google"
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+          description: Definido por el sistema, nunca por el cliente
+        title:
+          type: string
+        description:
+          type: string
+        completed:
+          type: boolean
+        createdDate:
+          type: string
+          example: "18-dic-26"
+          description: Formato dd-mmm-yy
+        createdTime:
+          type: string
+          example: "15:42"
+          description: Formato hh:mm
+      required: [id, title, completed, createdDate, createdTime]
+
+    TaskCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+      required: [title]
+
+    TaskUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        completed:
+          type: boolean
+      description: Todos los campos son opcionales; se actualiza solo lo enviado
+
+    TaskPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null cuando no hay más páginas
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Solicitud inválida
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Token ausente, inválido o expirado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Recurso no encontrado o no pertenece al usuario
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

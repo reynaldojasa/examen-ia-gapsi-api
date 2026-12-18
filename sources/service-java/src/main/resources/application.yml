@@ -1,0 +1,12 @@
+server:
+  port: 8081
+
+gapsi:
+  firestore:
+    project-id: ${GCP_PROJECT_ID:examen-ia-gapsi-518117}
+    # En Cloud Run se usa la service account del servicio (Application Default Credentials).
+    # En local: GOOGLE_APPLICATION_CREDENTIALS=/ruta/al/service-account.json
+
+logging:
+  level:
+    mx.com.gapsi.examen: INFO
