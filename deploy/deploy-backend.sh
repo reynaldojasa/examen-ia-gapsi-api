@@ -21,13 +21,14 @@ AR_REPO="${REGION}-docker.pkg.dev/${PROJECT_ID}/task-manager"
 
 echo "== 1. Build y deploy del Service Java (URL no publicada; sin IAM/VPC — ver deploy/DECISION-exposicion-service-java.md) =="
 gcloud builds submit sources/service-java \
-  --tag "gcr.io/${PROJECT_ID}/${SERVICE_JAVA_NAME}" \
+  --tag "${AR_REPO}/${SERVICE_JAVA_NAME}" \
   --project "${PROJECT_ID}"
 
 gcloud run deploy "${SERVICE_JAVA_NAME}" \
-  --image "gcr.io/${PROJECT_ID}/${SERVICE_JAVA_NAME}" \
+  --image "${AR_REPO}/${SERVICE_JAVA_NAME}" \
   --region "${REGION}" \
   --project "${PROJECT_ID}" \
+  --ingress all \
   --allow-unauthenticated \
   --set-env-vars "GCP_PROJECT_ID=${PROJECT_ID}"
 
