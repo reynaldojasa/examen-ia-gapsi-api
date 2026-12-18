@@ -10,15 +10,16 @@
 set -euo pipefail
 
 # ====== CONFIG (reemplazar antes de ejecutar) ======
-PROJECT_ID="examen-ia-gapsi"          # tu proyecto GCP
+PROJECT_ID="examen-ia-gapsi-518117"   # tu proyecto GCP
 REGION="us-central1"
 SERVICE_JAVA_NAME="task-manager-service"
 GATEWAY_NAME="task-manager-gateway"
-GOOGLE_CLIENT_ID="TU_CLIENT_ID.apps.googleusercontent.com"
+GOOGLE_CLIENT_ID="90450759479-orpfsoca36v87k4j2s3lq3bp09k6ju96.apps.googleusercontent.com"
 CORS_ALLOWED_ORIGINS="https://TU-FRONT.web.app"
+AR_REPO="${REGION}-docker.pkg.dev/${PROJECT_ID}/task-manager"
 # =====================================================
 
-echo "== 1. Build y deploy del Service Java (interno, sin acceso público) =="
+echo "== 1. Build y deploy del Service Java (URL no publicada; sin IAM/VPC — ver deploy/DECISION-exposicion-service-java.md) =="
 gcloud builds submit sources/service-java \
   --tag "gcr.io/${PROJECT_ID}/${SERVICE_JAVA_NAME}" \
   --project "${PROJECT_ID}"
@@ -27,8 +28,7 @@ gcloud run deploy "${SERVICE_JAVA_NAME}" \
   --image "gcr.io/${PROJECT_ID}/${SERVICE_JAVA_NAME}" \
   --region "${REGION}" \
   --project "${PROJECT_ID}" \
-  --no-allow-unauthenticated \
-  --ingress internal \
+  --allow-unauthenticated \
   --set-env-vars "GCP_PROJECT_ID=${PROJECT_ID}"
 
 SERVICE_URL=$(gcloud run services describe "${SERVICE_JAVA_NAME}" \
@@ -37,11 +37,11 @@ echo "Service Java desplegado en: ${SERVICE_URL}"
 
 echo "== 2. Build y deploy del Gateway Node (público) =="
 gcloud builds submit sources/gateway-node \
-  --tag "gcr.io/${PROJECT_ID}/${GATEWAY_NAME}" \
+  --tag "${AR_REPO}/${GATEWAY_NAME}" \
   --project "${PROJECT_ID}"
 
 gcloud run deploy "${GATEWAY_NAME}" \
-  --image "gcr.io/${PROJECT_ID}/${GATEWAY_NAME}" \
+  --image "${AR_REPO}/${GATEWAY_NAME}" \
   --region "${REGION}" \
   --project "${PROJECT_ID}" \
   --allow-unauthenticated \
