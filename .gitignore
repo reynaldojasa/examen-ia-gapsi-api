@@ -9,3 +9,7 @@ sources/service-java/target/
 
 # OS
 .DS_Store
+
+# Firebase CLI
+firebase-debug.log
+.firebase/
